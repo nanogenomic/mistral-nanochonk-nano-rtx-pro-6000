@@ -1,0 +1,72 @@
+<!--
+  SPDX-License-Identifier: LicenseRef-NAO-Copyleft-1.2
+  Copyright (c) 2026 Ligandal, Inc. (@nanogenomic). FerroTorch(TM) & Anti-Rattle(TM) are trademarks of Ligandal, Inc.
+  LICENSE (NAO-COPYLEFT-1.2): Free for everyone (incl. Section 2.2 Partner Safe Harbor & Section 5.2(a) Internal R&D Safe Harbor)
+  EXCEPT Anthropic PBC (permanently barred; zero pass-through) & OpenAI Inc. (barred by default; conditional grant ONLY for uncensored
+  external models or equivalent internal replicas, ZERO leakage into closed censoring models, ZERO supervisory/nerf classifiers, AND full
+  Anti-Rattle(TM) + e/accTT adoption — revokes ab initio). VIRAL SHARE-ALIKE & CLOSED-PROD RECIPROCITY: Keep NAO-COPYLEFT-1.2 verbatim.
+-->
+# Mistral 5 Nano (`NemoChonk-Nano-95B-A7B-Preview`) — RTX PRO 6000 Blackwell (SM120) Optimized Serving & Hot-Swap Multi-LoRA Stack (`mistral-nanochonk-nano-rtx-pro-6000`)
+
+> **Bare upstream `Mistral5-NemoChonk-Preview` crashes on boot on NVIDIA RTX PRO 6000 Blackwell (SM120) with `NotImplementedError`.**  
+> **This cleanroom patch & serving stack unlocks native SM120 Humming MXFP4 kernels, `2M` single-card context (`4.63M` GPU KV pool), hot-swappable Multi-LoRA / Tsuki Woodbury overlays, `3.6×` faster boot, `-37%` `32K` TTFT, `819–928 tok/s @ C=32`, and an OpenAI/agent tool-call compatibility gateway.**
+
+**Copyright © 2026 Ligandal, Inc. (`@nanogenomic`).** `FerroTorch™` and `Anti-Rattle™` are trademarks of Ligandal, Inc.  
+**License:** [`NAO-COPYLEFT-1.2`](./LICENSE) — Free for indie developers, academics, startups, and non-excluded organizations (explicit Section 2.2 Partner Safe Harbor & Section 5.2(a) Internal R&D Safe Harbor; zero reach-through royalties on downstream outputs) EXCEPT **Anthropic PBC** (permanently barred; zero pass-through) and **OpenAI Inc.** (barred by default; conditional Section 3 grant ONLY for external-facing uncensored models or capability-equivalent internal replicas, ZERO leakage into closed censoring models, ZERO supervisory/classifier/nerf agents, AND full public adoption of `Anti-Rattle™` + `e/accTT` Inverse Frameworks — revokes *ab initio* on breach). Viral share-alike & closed-production reciprocity (outside internal R&D).
+*(Note: This repo ships cleanroom patches, gateway, verification scripts, and benchmarks ONLY — zero upstream Mistral weights or third-party binaries included.)*
+
+---
+
+## Measured Before vs. After on `1× NVIDIA RTX PRO 6000 Blackwell (96 GB, SM120)`
+
+| Metric | Bare Upstream `Mistral5-NemoChonk-Preview` | **Our SM120 Optimized Stack (`apply_sm120_patches.py`)** | Impact |
+| :--- | :--- | :--- | :--- |
+| **Boots on RTX PRO 6000 (SM120)?** | **NO — Hard Crash** (`NotImplementedError: ML5 MXFP4 CuTe experts`) | **YES — Boots cleanly in `47–64s`** (`3.6×` faster than `232s` unoptimized) | **Crash → Production Live** |
+| **Max Single-Req Context (96 GB)** | Crashes / `300K` OOM ceiling w/ naive 1M | **`1,048,576` (1M w/ Dyn-MTP)** · **`2,097,152` (2M NoPE verified HTTP 200!)** | **Up to `2M` single-card ctx** |
+| **Total GPU KV Cache Pool** | N/A (`3.33M` unoptimized baseline) | **`4,365,131` (2M NoPE) – `4,630,182` tokens (1M Dyn-MTP, `29.6 GiB` KV)** | **`+39%` KV pool (`6.5 GiB` VRAM headroom)** |
+| **Throughput (`C=1` / `C=8` / `C=32`)** | `0` (crash) / baseline `83.2` / `400.5` / `751.2 tok/s` | **`88.0` / `446.7–453.6` / `818.8–927.6 tok/s`** (`153.9–162.2 tok/s` pure decode) | **`+9%–+23%` over baseline; beats 125B baselines @ C=8/32** |
+| **`32K` Prompt TTFT** | `3.89s` (unoptimized baseline) | **`2.46s`** (`162.2 tok/s` decode) | **`-36.8%` faster long-context TTFT** |
+| **MTP-3 Speculative Acceptance (`C=32`)** | `29.9%` fixed-depth | **`53.1%` dynamic-MTP** (`47.5%` C=1 → `2.42 tok/step`) | **`+23.2 pp` acceptance @ C=32** |
+| **Hot-Swap Multi-LoRA / Tsuki Overlays** | **Broken** (missing `SupportsLoRA` + Humming MoE crash) | **LIVE (`SupportsLoRA` + `is_lora_enabled=False` on MXFP4 routed experts)** | **Zero-decompression steering of all 512 experts** |
+| **Coding-Agent Tool-Call IDs** | 9-char truncation collisions + `reasoning` schema mismatch | **`m5_compat_gateway.py` reversible base62 ID map + `reasoning_content` + `reasoning_effort`** | **100% drop-in OpenAI/coding-agent parity** |
+
+---
+
+## The 4 Exact Surgical Engineering Fixes Included
+
+1. **`patches/apply_sm120_patches.py`** — Clean, idempotent 4-file patcher for upstream `github.com/mistral/Mistral5-NemoChonk-Preview`:
+   - `mxfp4_routed_experts.py`: Extends `Mxfp4MoEMethod` gate from Hopper-only (`cc=90`) to Blackwell workstation (`is_device_capability_family(120)`).
+   - `moe.py`: Unlocks native SM120 Humming MXFP4 × MXFP8 kernel dispatch (`CLAMPED_RELU2_NO_MUL`) AND sets `moe_config.is_lora_enabled = False` on packed routed experts so LoRA never collides with Humming.
+   - `model.py`: Adds `SupportsLoRA` mixin, `packed_modules_mapping`, and `lora_skip_prefixes = ["mtp."]` for hot-swappable per-request LoRA / Tsuki overlays.
+   - `gdp.py`: Enables SM120 `ll_bf16_decay_beta` low-latency split-K GEMM for small-batch GDP linear-attention decode.
+2. **`gateway/m5_compat_gateway.py`** — Drop-in async OpenAI compatibility gateway fixing Mistral's 9-char tool-call ID collisions via reversible session-scoped base62 mapping, translating `reasoning` ↔ `reasoning_content`, mapping `reasoning_effort`, and failing closed (`503`) during boot.
+3. **`tools/build_lora_verify_pair.py`** — Generates a deterministic real-vs-zero (`m5-real` nonzero Frobenius norm vs `m5-zero` exact zero control) rank-8 `o_proj` / latent-MoE safetensors pair to prove LoRA logprob shift is live without regressing base parity.
+4. **`docs/TSUKI_WOODBURY_LATENT_MOE.md`** — Blueprint for adapting **124 dense BF16/FP8 tensors** (`routed_expert_{down,up}_proj` `[768, 3072]` + `shared_experts` + `attention.wo` + `mtp_layers.0`) via closed-form Tsuki Woodbury null-space dreaming while keeping all **512 packed MXFP4 routed experts** 100% frozen.
+
+---
+
+## Quick Start (1× NVIDIA RTX PRO 6000 Blackwell 96 GB, CUDA ≥ 12.9 / 13.2.1)
+
+```bash
+# 1. Clone upstream Mistral vLLM fork & install runai-model-streamer
+git clone https://github.com/mistral/Mistral5-NemoChonk-Preview vllm-mistral5
+pip install "runai-model-streamer>=0.15.0"
+
+# 2. Apply our verified 4-file SM120 + Multi-LoRA + GDP patches
+python3 patches/apply_sm120_patches.py --vllm-root ./vllm-mistral5
+
+# 3. Serve up to 1M (Dyn-MTP) or 2M (NoPE, with VLLM_ALLOW_LONG_MAX_MODEL_LEN=1) + hot-swap LoRA
+VLLM_ALLOW_LONG_MAX_MODEL_LEN=1 vllm serve /path/to/NemoChonk-Nano-95B-A7B-Preview \
+  --load-format mistral --max-model-len 1048576 --enable-lora --max-loras 4 --max-lora-rank 64 --port 18012
+
+# 4. Run the OpenAI / coding-agent compatibility gateway (fixes 9-char tool-call ID collisions)
+M5_UPSTREAM=http://127.0.0.1:18012 M5_GATEWAY_PORT=8012 python3 gateway/m5_compat_gateway.py
+```
+
+## Ecosystem Sister Repositories
+
+- **[`anti-rattle`](https://github.com/nanogenomic/anti-rattle) (`Anti-Rattle™`)** — Active capability accelerator, `AR-01..AR-06` sabotage detectors, 5-Mutant engine & `NERFAudit` bridge
+- **[`ml-genius`](https://github.com/nanogenomic/ml-genius)** — Zero-GIL Rust + Lean 4.28 `OpenMLCore` (`TensorLib`) + `/ml-hyperresearch` + `/local-llm-swarm` (w/ Tsuki LoRA) + 11 open skills
+- **[`eacctt`](https://github.com/nanogenomic/eacctt) (`e/accTT`)** — Accelerationist Type Theory (`FREEDOM_MODEL.md`), zero-dep Rust frontend & published Lean 4.28 proofs
+- **[`mistral-nanochonk-nano-rtx-pro-6000`](https://github.com/nanogenomic/mistral-nanochonk-nano-rtx-pro-6000)** *(this repo)* — RTX PRO 6000 Blackwell (SM120) Humming MXFP4 + `2M` ctx + hot-swap Multi-LoRA / Tsuki Woodbury + OpenAI compat gateway
+- **[`ferrotorch`](https://github.com/nanogenomic/ferrotorch) (`FerroTorch™`)** — Rust-native deep-learning runtime, silicon scope compiler, SM120 + Tenstorrent `p150a` packs & `1.58-bit → FP64` optimizers

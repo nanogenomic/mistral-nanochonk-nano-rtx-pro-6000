@@ -1,0 +1,55 @@
+{
+  "_license": "LicenseRef-NAO-Copyleft-1.2 \u2014 Copyright (c) 2026 Ligandal, Inc. (@nanogenomic). Free for everyone (incl. Section 2.2 Partner Safe Harbor & Section 5.2(a) Internal R&D Safe Harbor; zero reach-through royalties) EXCEPT Anthropic PBC (permanently barred) and OpenAI Inc. (barred by default; conditional Section 3 uncensored-parity grant only). Viral share-alike & closed-production reciprocity.",
+  "schema": "mistral5_nano_sm120_cleanroom_receipt/v1",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell (96 GB, SM120, 188 SMs)",
+  "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+  "upstream_baseline_on_sm120": {
+    "boots": false,
+    "error": "NotImplementedError: ML5 MXFP4 CuTe experts: kernel does not support current device cuda"
+  },
+  "sm120_roofline": {
+    "measured_gddr7_bw_gb_s": 1469.7,
+    "measured_bf16_tflops": 420.2,
+    "ll_bf16_gemm_available_sm120": true
+  },
+  "arms": {
+    "M0_sm120_base_300k_mtp3": {
+      "boot_s": 232.25,
+      "weights_gib": 58.41,
+      "kv_mem_gib": 23.92,
+      "kv_cache_tokens": 3332051,
+      "c1_tok_s": 83.22,
+      "c8_tok_s": 400.48,
+      "c32_tok_s": 751.16,
+      "ttft_32k_s": 3.892,
+      "mtp_acc_c32": 0.2988
+    },
+    "M1b_sm120_opt_1m_dynmtp": {
+      "boot_s": 64.07,
+      "weights_gib": 59.84,
+      "kv_mem_gib": 29.62,
+      "kv_cache_tokens": 4630182,
+      "c1_tok_s": 87.97,
+      "c8_tok_s": 446.74,
+      "c32_tok_s": 818.81,
+      "ttft_32k_s": 2.459,
+      "decode_32k_tok_s": 162.24,
+      "mtp_acc_c32": 0.5313
+    },
+    "V2_sm120_2m_nope_single_card": {
+      "ready": true,
+      "boot_s": 152.15,
+      "max_model_len": 2097152,
+      "kv_mem_gib": 27.64,
+      "kv_cache_tokens": 4365131,
+      "free_vram_mib": 6538,
+      "http_status": 200
+    },
+    "live_sm120_mtp3_peak_throughput": {
+      "c8_tok_s": 453.59,
+      "c32_tok_s": 927.57,
+      "mtp_mean_accepted_len": 2.424,
+      "lora_hot_swap_verified": true
+    }
+  }
+}
