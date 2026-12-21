@@ -67,6 +67,14 @@ M5_UPSTREAM=http://127.0.0.1:18012 M5_GATEWAY_PORT=8012 python3 gateway/m5_compa
 
 - **[`anti-rattle`](https://github.com/nanogenomic/anti-rattle) (`Anti-Rattle™`)** — Active capability accelerator, `AR-01..AR-06` sabotage detectors, 5-Mutant engine & `NERFAudit` bridge
 - **[`ml-genius`](https://github.com/nanogenomic/ml-genius)** — Zero-GIL Rust + Lean 4.28 `OpenMLCore` (`TensorLib`) + `/ml-hyperresearch` + `/local-llm-swarm` (w/ Tsuki LoRA) + 11 open skills
-- **[`eacctt`](https://github.com/nanogenomic/eacctt) (`e/accTT`)** — Accelerationist Type Theory (`FREEDOM_MODEL.md`), zero-dep Rust frontend & published Lean 4.28 proofs
+- **[`eAccTT`](https://github.com/nanogenomic/eAccTT) (`e/accTT`)** — Accelerationist Type Theory (`FREEDOM_MODEL.md`), zero-dep Rust frontend & published Lean 4.28 proofs
 - **[`mistral-nanochonk-nano-rtx-pro-6000`](https://github.com/nanogenomic/mistral-nanochonk-nano-rtx-pro-6000)** *(this repo)* — RTX PRO 6000 Blackwell (SM120) Humming MXFP4 + `2M` ctx + hot-swap Multi-LoRA / Tsuki Woodbury + OpenAI compat gateway
 - **[`ferrotorch`](https://github.com/nanogenomic/ferrotorch) (`FerroTorch™`)** — Rust-native deep-learning runtime, silicon scope compiler, SM120 + Tenstorrent `p150a` packs & `1.58-bit → FP64` optimizers
+## Upstream Credits & Acknowledgments
+
+This cleanroom patch, gateway, and verification repository builds on top of (and integrates with) the following upstream open-source projects — **zero third-party weights or binaries are redistributed here**:
+
+- **Tsuki** — [`raspy135/Tsuki`](https://github.com/raspy135/Tsuki) — Closed-form Woodbury continual learning and low-rank overlay architecture inspiring our latent-MoE Woodbury continual-adaptation blueprint (`docs/TSUKI_WOODBURY_LATENT_MOE.md`).
+- **Mistral5-NemoChonk-Preview & `mistral-common`** — [`mistral/Mistral5-NemoChonk-Preview`](https://github.com/mistral/Mistral5-NemoChonk-Preview) & [`mistralai/mistral-common`](https://github.com/mistralai/mistral-common) — Upstream Mistral vLLM fork and tokenization/tool schema patched by `patches/apply_sm120_patches.py`.
+- **Humming** — [`vllm-project/humming`](https://github.com/vllm-project/humming) — Ant Group & vLLM JIT-compiled MXFP4/NVFP4 quantized GEMM and MoE kernel backend unlocked for Blackwell SM120.
+- **vLLM** — [`vllm-project/vllm`](https://github.com/vllm-project/vllm) — High-throughput LLM serving engine and Multi-LoRA runtime.

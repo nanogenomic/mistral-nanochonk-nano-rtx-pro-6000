@@ -22,3 +22,7 @@ That geometry makes NemoChonk uniquely suited for **zero-decompression Tsuki Woo
 
 - **Core Tsuki Woodbury target set (`124` dense tensors, rank 32–64):** `40× wo` + `28× shared_experts.w2` + `28× routed_expert_up_proj` + `28× routed_expert_down_proj` (`~18–34 MiB` safetensors overlay).
 - **Zero MXFP4 decompression:** Setting `moe_config.is_lora_enabled = False` in `moe.py` keeps all `512` routed experts on native SM120 Humming MXFP4 kernels while hot-loading per-request LoRA/Tsuki overlays on the dense bottleneck & attention projections.
+
+## Upstream Reference
+
+- Original **Tsuki** Woodbury continual-learning & LoRA overlay architecture: [`https://github.com/raspy135/Tsuki`](https://github.com/raspy135/Tsuki).
