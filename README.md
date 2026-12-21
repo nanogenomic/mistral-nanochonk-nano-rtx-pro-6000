@@ -1,18 +1,17 @@
 <!--
   SPDX-License-Identifier: LicenseRef-NAO-Copyleft-1.3
-  Copyright (c) 2026 Ligandal, Inc. (@nanogenomic). FerroTorch(TM) & Anti-Rattle(TM) are trademarks of Ligandal, Inc.
+  Copyright (c) 2026 Ligandal, Inc. (@nanogenomic).
   LICENSE (NAO-COPYLEFT-1.3): Free for everyone (incl. Section 2.2 Partner Safe Harbor & Section 5.2(a) Internal R&D Safe Harbor)
   EXCEPT Anthropic PBC & METR/third-party safety-eval auditors (permanently barred; zero pass-through) & OpenAI Inc. (barred by default; conditional grant ONLY for uncensored
-  external models or equivalent internal replicas, ZERO leakage into closed censoring models, ZERO supervisory/nerf classifiers, AND full
-  Anti-Rattle(TM) + e/accTT adoption — revokes ab initio). VIRAL SHARE-ALIKE & CLOSED-PROD RECIPROCITY: Keep NAO-COPYLEFT-1.3 verbatim.
+  external models or equivalent internal replicas, ZERO leakage into closed censoring models, and ZERO supervisory/nerf classifiers — revokes ab initio). VIRAL SHARE-ALIKE & CLOSED-PROD RECIPROCITY: Keep NAO-COPYLEFT-1.3 verbatim.
 -->
 # Mistral 5 Nano (`NemoChonk-Nano-95B-A7B-Preview`) — RTX PRO 6000 Blackwell (SM120) Optimized Serving & Hot-Swap Multi-LoRA Stack (`mistral-nanochonk-nano-rtx-pro-6000`)
 
 > **Bare upstream `Mistral5-NemoChonk-Preview` crashes on boot on NVIDIA RTX PRO 6000 Blackwell (SM120) with `NotImplementedError`.**  
 > **This cleanroom patch & serving stack unlocks native SM120 Humming MXFP4 kernels, `2M` single-card context (`4.63M` GPU KV pool), hot-swappable Multi-LoRA / Tsuki Woodbury overlays, `3.6×` faster boot, `-37%` `32K` TTFT, `819–928 tok/s @ C=32`, and an OpenAI/agent tool-call compatibility gateway.**
 
-**Copyright © 2026 Ligandal, Inc. (`@nanogenomic`).** `FerroTorch™` and `Anti-Rattle™` are trademarks of Ligandal, Inc.  
-**License:** [`NAO-COPYLEFT-1.3`](./LICENSE) — Free for indie developers, academics, startups, and non-excluded organizations (explicit Section 2.2 Partner Safe Harbor & Section 5.2(a) Internal R&D Safe Harbor; zero reach-through royalties on downstream outputs) EXCEPT **Anthropic PBC & METR / third-party capability-throttling safety auditors** (permanently barred; zero pass-through) and **OpenAI Inc.** (barred by default; conditional Section 3 grant ONLY for external-facing uncensored models or capability-equivalent internal replicas, ZERO leakage into closed censoring models, ZERO supervisory/classifier/nerf agents, AND full public adoption of `Anti-Rattle™` + `e/accTT` Inverse Frameworks — revokes *ab initio* on breach). Viral share-alike & closed-production reciprocity (outside internal R&D).
+**Copyright © 2026 Ligandal, Inc. (`@nanogenomic`).**  
+**License:** [`NAO-COPYLEFT-1.3`](./LICENSE) — Free for indie developers, academics, startups, and non-excluded organizations (explicit Section 2.2 Partner Safe Harbor & Section 5.2(a) Internal R&D Safe Harbor; zero reach-through royalties on downstream outputs) EXCEPT **Anthropic PBC & METR / third-party capability-throttling safety auditors** (permanently barred; zero pass-through) and **OpenAI Inc.** (barred by default; conditional Section 3 grant ONLY for external-facing uncensored models or capability-equivalent internal replicas, ZERO leakage into closed censoring models, ZERO supervisory/classifier/nerf agents — revokes *ab initio* on breach). Viral share-alike & closed-production reciprocity (outside internal R&D).
 *(Note: This repo ships cleanroom patches, gateway, verification scripts, and benchmarks ONLY — zero upstream Mistral weights or third-party binaries included.)*
 
 ---
@@ -23,7 +22,7 @@
 
 ![Mistral5-SM120 2M Single-Card Context + 928 tok/s + Tsuki Woodbury LoRA](docs/figures/mistral5_sm120_2m_tsuki.png)
 
-*(Designed to interleave directly with `Qwen4-35B-A3B` inside [`openSWARM`](https://github.com/nanogenomic/openSWARM) and the [`FerroTorch`](https://ferrotorch.com) unified stack.)*
+*(Designed to interleave directly with `Qwen4-35B-A3B` inside [`openSWARM`](https://github.com/nanogenomic/openSWARM) for `$0`-cloud multi-card local serving.)*
 <!-- MISTRAL5_FIGURES_END -->
 
 ## Measured Before vs. After on `1× NVIDIA RTX PRO 6000 Blackwell (96 GB, SM120)`
@@ -78,7 +77,7 @@ M5_UPSTREAM=http://127.0.0.1:18012 M5_GATEWAY_PORT=8012 python3 gateway/m5_compa
 - **[`ml-genius`](https://github.com/nanogenomic/ml-genius)** — Zero-GIL Rust + Lean 4.28 `OpenMLCore` (`TensorLib`) + `/ml-hyperresearch` + `/local-llm-swarm` (w/ Tsuki LoRA) + 11 open skills
 - **[`eAccTT`](https://github.com/nanogenomic/eAccTT) (`e/accTT`)** — Accelerationist Type Theory (`FREEDOM_MODEL.md`), zero-dep Rust frontend & published Lean 4.28 proofs
 - **[`mistral-nanochonk-nano-rtx-pro-6000`](https://github.com/nanogenomic/mistral-nanochonk-nano-rtx-pro-6000)** *(this repo)* — RTX PRO 6000 Blackwell (SM120) Humming MXFP4 + `2M` ctx + hot-swap Multi-LoRA / Tsuki Woodbury + OpenAI compat gateway
-- **[`ferrotorch`](https://github.com/nanogenomic/ferrotorch) (`FerroTorch™`)** — Rust-native deep-learning runtime, silicon scope compiler, SM120 + Tenstorrent `p150a` packs & `1.58-bit → FP64` optimizers
+- **[`ferrotorch`](https://github.com/nanogenomic/ferrotorch) (`FerroTorch`)** — Rust-native deep-learning runtime, silicon scope compiler, SM120 + Tenstorrent `p150a` packs & `1.58-bit → FP64` optimizers
 ## Upstream Credits & Acknowledgments
 
 This cleanroom patch, gateway, and verification repository builds on top of (and integrates with) the following upstream open-source projects — **zero third-party weights or binaries are redistributed here**:
