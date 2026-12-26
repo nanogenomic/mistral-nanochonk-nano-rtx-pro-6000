@@ -4,9 +4,11 @@
 # using patched SGLang (Marlin MXFP4 + native SM120 clamped_relu2 + dynamic Multi-LoRA + HiCache).
 #
 # Requirements:
-#   - sglang-kernel >= 0.4.12 (install in a dedicated venv)
+#   - sglang-kernel >= 0.4.12 and nvidia-cutlass-dsl (install in a dedicated venv)
+#   - ninja + CUDA Toolkit on PATH for FlashInfer JIT
 #   - Patch applied via: python3 sglang_sm120/apply_sglang_sm120_patch.py --sglang-root /path/to/sglang
 #   - Optional native CUDA kernel: bash sglang_sm120/build_sm120_ops.sh
+#   - Export SGLANG_ADMIN_API_KEY=<secret> to enable /load_lora_adapter & /unload_lora_adapter
 set -euo pipefail
 
 MODEL_PATH="${MODEL_PATH:?Set MODEL_PATH=/path/to/NemoChonk-Nano-95B-A7B-Preview}"
@@ -25,6 +27,7 @@ MAX_DEVICE_LORAS="${MAX_DEVICE_LORAS:-4}"
 export PYTHONPATH="${SGLANG_SRC}/python${PYTHONPATH:+:$PYTHONPATH}"
 export SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN="${SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN:-1}"
 export SGLANG_SM120_NATIVE_CLAMPED_RELU2="${SGLANG_SM120_NATIVE_CLAMPED_RELU2:-1}"
+export SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND="${SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND:-python}"
 
 exec "${PYTHON_BIN}" -m sglang.launch_server \
   --model-path "${MODEL_PATH}" \

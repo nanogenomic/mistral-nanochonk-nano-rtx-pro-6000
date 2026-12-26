@@ -99,8 +99,8 @@ For teams serving `NemoChonk-Nano-95B-A7B-Preview` on **SGLang** (`sglang-kernel
 
 ### SGLang + Dynamic LoRA Quick Start
 ```bash
-# 1. Use a dedicated venv with sglang-kernel >= 0.4.12
-pip install "sglang-kernel>=0.4.12"
+# 1. Use a dedicated venv with sglang-kernel >= 0.4.12 + nvidia-cutlass-dsl (and ninja + CUDA Toolkit on PATH)
+pip install "sglang-kernel>=0.4.12" nvidia-cutlass-dsl
 
 # 2. Apply SM120 + LoRA patches to your SGLang checkout
 python3 sglang_sm120/apply_sglang_sm120_patch.py --sglang-root /path/to/sglang
