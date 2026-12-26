@@ -71,6 +71,66 @@ VLLM_ALLOW_LONG_MAX_MODEL_LEN=1 vllm serve /path/to/NemoChonk-Nano-95B-A7B-Previ
 M5_UPSTREAM=http://127.0.0.1:18012 M5_GATEWAY_PORT=8012 python3 gateway/m5_compat_gateway.py
 ```
 
+---
+
+## SGLang SM120 + Dynamic Multi-LoRA + Native CUDA (`sglang_sm120/`)
+
+For teams serving `NemoChonk-Nano-95B-A7B-Preview` on **SGLang** (`sglang-kernel >= 0.4.12`) on `1× NVIDIA RTX PRO 6000 Blackwell (96 GB, SM120)` with RadixCache, HiCache host offload, CSGMV Multi-LoRA, and zero-spill native `sm_120a` CUDA kernels:
+
+| Path | Purpose |
+| :--- | :--- |
+| `sglang_sm120/apply_sglang_sm120_patch.py` | Idempotent patcher enabling Marlin MXFP4 MoE, SM120 GDP Triton backend, and selective Multi-LoRA |
+| `sglang_sm120/patch_sglang_mistral5_lora.py` | Fixes `LoadFormat.MISTRAL` PEFT `adapter_model.safetensors` loading (`allow_patterns_overrides`) and OpenAI bare adapter name lookup |
+| `sglang_sm120/clamped_relu2_marlin_sm120.py` | Dispatches `relu(limit * tanh(x / limit))^2` via native `sm_120a` C-ABI kernel with Triton and PyTorch fallbacks + L2 persistence window helper |
+| `sglang_sm120/sm120_clamped_relu2_ops.cu` | Vectorized 128-bit (`uint4`) `bf16`/`fp16`/`fp32` CUDA kernel (`0 B` register spill, `0 B` stack, exact NaN preservation) + L2 persisting cache & Green Context probes |
+| `sglang_sm120/gdp_triton_sm120_upstream.py` | Triton GDP decode/verify/prefill with `loop_unroll_factor=1` and `tl.max_contiguous` / `tl.multiple_of` alignment hints (keeps SASS compact in 128 KiB SM120 L1 I-cache) |
+| `sglang_sm120/serve_sglang_mistral5_rtx_pro_6000.sh` | Parameterized launcher (`MODEL_PATH`, `SGLANG_SRC`, `--moe-runner-backend marlin`, `--lora-backend csgmv`, `--chunked-prefill-size 16384`, `--max-running-requests 64`) |
+| `sglang_sm120/build_sm120_ops.sh` | Compiles `libsm120_clamped_relu2_ops.so` for `sm_120a` |
+| `sglang_sm120/test_sglang_mistral5_sm120_patch.py` | Self-contained CPU/GPU parity, VRAM budget, and 5-mutant non-vacuity test suite |
+
+### Verified RTX PRO 6000 Blackwell (SM120) Measurements
+- **SGLang + LoRA Qualification (`1× RTX PRO 6000`, 96 GB):**
+  - Base decode (`B=32`): **`3,204 tok/s`** · LoRA decode (`B=32`): **`2,895 tok/s`** (~`10%` pure decode overhead; `90,115 / 97,887 MiB` VRAM).
+  - Non-vacuity: zero-initialized control adapter matches base (`0.0` diff); active adapter produces finite non-zero shift (`0` NaN) on both bare (`my-adapter`) and colon (`nemochonk-nano-95b-a7b:my-adapter`) model names.
+- **Native `sm_120a` `clamped_relu2` Kernel (IEEE-exact, `0 B` spill, `max_abs_diff = 0.00000000` on `fp32`/`bf16`/`fp16`, NaN-preserving):**
+  - `[64, 8, 4096]` (`2.1M` elems, L2-resident): **`3.10 us` (`2,703 GB/s`)** — **`13.25×` faster than Triton** (`41.12 us`), **`34.08×` faster than PyTorch** (`105.78 us`).
+  - `[512, 8, 4096]` (`16.8M` elems): **`30.61 us` (`2,192 GB/s`)** — **`1.27×` faster than Triton**, **`21.41×` faster than PyTorch**.
+  - `[2048, 8, 4096]` (`67.1M` elems, GDDR7 streaming): **`313.20 us` (`857 GB/s`)** — **`20.76×` faster than PyTorch**.
+
+### SGLang + Dynamic LoRA Quick Start
+```bash
+# 1. Use a dedicated venv with sglang-kernel >= 0.4.12
+pip install "sglang-kernel>=0.4.12"
+
+# 2. Apply SM120 + LoRA patches to your SGLang checkout
+python3 sglang_sm120/apply_sglang_sm120_patch.py --sglang-root /path/to/sglang
+
+# 3. Build the optional zero-spill SM120 CUDA kernel (recommended)
+bash sglang_sm120/build_sm120_ops.sh
+
+# 4. Launch SGLang with Marlin MXFP4, HiCache, and CSGMV Multi-LoRA
+MODEL_PATH=/path/to/NemoChonk-Nano-95B-A7B-Preview \
+SGLANG_SRC=/path/to/sglang \
+PYTHON_BIN=/path/to/venv/bin/python \
+bash sglang_sm120/serve_sglang_mistral5_rtx_pro_6000.sh
+
+# 5. Hot-load & call a selective attention/shared-expert LoRA adapter (zero restart)
+curl -X POST http://127.0.0.1:18012/load_lora_adapter \
+  -H "Content-Type: application/json" \
+  -d '{"lora_name":"my-lora","lora_path":"/path/to/peft_adapter"}'
+
+# Bare adapter name or colon syntax both work:
+curl http://127.0.0.1:18012/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model":"nemochonk-nano-95b-a7b:my-lora","messages":[{"role":"user","content":"Hello"}]}'
+
+# Unload when finished
+curl -X POST http://127.0.0.1:18012/unload_lora_adapter \
+  -H "Content-Type: application/json" \
+  -d '{"lora_name":"my-lora"}'
+```
+*(Remember to pass `M5_UPSTREAM_ENGINE=sglang` when running `gateway/m5_compat_gateway.py` in front of SGLang so request priorities are not sign-inverted for vLLM.)*
+
 ## Ecosystem Sister Repositories
 
 - **[`anti-rattle`](https://github.com/nanogenomic/anti-rattle) (`Anti-Rattle™`)** — Active capability accelerator, `AR-01..AR-06` sabotage detectors, 5-Mutant engine & `NERFAudit` bridge
