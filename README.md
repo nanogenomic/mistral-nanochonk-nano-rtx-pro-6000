@@ -84,7 +84,7 @@ For teams serving `NemoChonk-Nano-95B-A7B-Preview` on **SGLang** (`sglang-kernel
 | `sglang_sm120/clamped_relu2_marlin_sm120.py` | Dispatches `relu(limit * tanh(x / limit))^2` via native `sm_120a` C-ABI kernel with Triton and PyTorch fallbacks + L2 persistence window helper |
 | `sglang_sm120/sm120_clamped_relu2_ops.cu` | Vectorized 128-bit (`uint4`) `bf16`/`fp16`/`fp32` CUDA kernel (`0 B` register spill, `0 B` stack, exact NaN preservation) + L2 persisting cache & Green Context probes |
 | `sglang_sm120/gdp_triton_sm120_upstream.py` | Triton GDP decode/verify/prefill with `loop_unroll_factor=1` and `tl.max_contiguous` / `tl.multiple_of` alignment hints (keeps SASS compact in 128 KiB SM120 L1 I-cache) |
-| `sglang_sm120/serve_sglang_mistral5_rtx_pro_6000.sh` | Parameterized launcher (`MODEL_PATH`, `SGLANG_SRC`, `--moe-runner-backend marlin`, `--lora-backend csgmv`, `--chunked-prefill-size 16384`, `--max-running-requests 64`) |
+| `sglang_sm120/serve_sglang_mistral5_rtx_pro_6000.sh` | Parameterized launcher (`MODEL_PATH`, `SGLANG_SRC`, `--moe-runner-backend marlin`, `--lora-backend triton`, `--chunked-prefill-size 16384`, `--max-running-requests 64`) |
 | `sglang_sm120/build_sm120_ops.sh` | Compiles `libsm120_clamped_relu2_ops.so` for `sm_120a` |
 | `sglang_sm120/test_sglang_mistral5_sm120_patch.py` | Self-contained CPU/GPU parity, VRAM budget, and 5-mutant non-vacuity test suite |
 

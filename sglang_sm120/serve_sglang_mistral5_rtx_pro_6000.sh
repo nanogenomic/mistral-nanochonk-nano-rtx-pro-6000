@@ -53,7 +53,7 @@ exec "${PYTHON_BIN}" -m sglang.launch_server \
   --max-lora-rank "${MAX_LORA_RANK}" \
   --max-device-loras "${MAX_DEVICE_LORAS}" \
   --lora-target-modules q_proj k_proj v_proj o_proj up_proj down_proj \
-  --lora-backend csgmv \
+  --lora-backend triton \
   --reasoning-parser mistral \
   --tool-call-parser mistral \
   "$@"
